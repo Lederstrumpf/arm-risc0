@@ -5,9 +5,9 @@ use risc0_zkvm::{default_prover, ExecutorEnv};
 use std::time::Instant;
 use variable_depth_methods::{VARIABLE_DEPTH_GUEST_ELF, VARIABLE_DEPTH_GUEST_ID};
 
-fn main() {
+fn run_prove_and_verify(depth: usize) {
     let leaf = Digest::default();
-    let path: Vec<(Digest, bool)> = vec![(Digest::default(), true); 64];
+    let path: Vec<(Digest, bool)> = vec![(Digest::default(), true); depth];
     let env = ExecutorEnv::builder()
         .write(&(path, leaf))
         .unwrap()
@@ -24,23 +24,35 @@ fn main() {
     let prove_info = prover.prove(env, VARIABLE_DEPTH_GUEST_ELF).unwrap();
 
     let prove_duration = prove_start_timer.elapsed();
-    println!("Variable depth prove duration time: {:?}", prove_duration);
+    // println!("Variable depth prove duration time: {:?}", prove_duration);
 
     // extract the receipt.
     let receipt = prove_info.receipt;
 
     let output: (Digest, Vec<(Digest, bool)>, u32) = receipt.journal.decode().unwrap();
-    println!("output: {:?}", output);
+    // println!("output: {:?}", output);
 
     let verify_start_timer = Instant::now();
 
     // The receipt was verified at the end of proving, but the below code is an
     // example of how someone else could verify this receipt.
     receipt.verify(VARIABLE_DEPTH_GUEST_ID).unwrap();
-    println!("id: {:?}", Digest::from(VARIABLE_DEPTH_GUEST_ID));
+    // println!("id: {:?}", Digest::from(VARIABLE_DEPTH_GUEST_ID));
 
     let verify_duration = verify_start_timer.elapsed();
-    println!("Variable depth verify duration time: {:?}", verify_duration);
+    // println!("Variable depth verify duration time: {:?}", verify_duration);
+    println!(
+        "{},{:?},{}",
+        depth,
+        prove_duration.as_nanos(),
+        verify_duration.as_nanos()
+    );
+}
+
+fn main() {
+    for depth in 0..=1024 {
+        run_prove_and_verify(depth);
+    }
 }
 
 // This is for local testing only. It updates the elf binary and prints the ID
