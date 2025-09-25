@@ -7,7 +7,9 @@ use variable_depth_methods::{VARIABLE_DEPTH_GUEST_ELF, VARIABLE_DEPTH_GUEST_ID};
 
 fn run_prove_and_verify(depth: usize) -> risc0_zkvm::Receipt {
     let leaf = Digest::default();
-    let path: Vec<(Digest, bool)> = vec![(Digest::default(), true); depth];
+    let mut path: Vec<(Digest, bool, bool)> = vec![(Digest::default(), true, false); depth];
+    // pad path to fixed length 80 with dummy nodes (Digest::default(), false, true)
+    path.resize(80, (Digest::default(), false, true));
     let env = ExecutorEnv::builder()
         .write(&(path, leaf))
         .unwrap()
@@ -53,7 +55,7 @@ fn run_prove_and_verify(depth: usize) -> risc0_zkvm::Receipt {
 
 fn main() {
     let mut receipts = vec![];
-    let max_depth = 1024;
+    let max_depth = 80;
     println!("depth,generation_time(ns),verify_time(ns)");
     for depth in 0..=max_depth {
         receipts.push(run_prove_and_verify(depth));
