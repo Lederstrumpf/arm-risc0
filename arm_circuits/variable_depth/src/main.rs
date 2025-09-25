@@ -5,7 +5,7 @@ use risc0_zkvm::{default_prover, ExecutorEnv};
 use std::time::Instant;
 use variable_depth_methods::{VARIABLE_DEPTH_GUEST_ELF, VARIABLE_DEPTH_GUEST_ID};
 
-fn run_prove_and_verify(depth: usize) {
+fn run_prove_and_verify(depth: usize) -> risc0_zkvm::Receipt {
     let leaf = Digest::default();
     let path: Vec<(Digest, bool)> = vec![(Digest::default(), true); depth];
     let env = ExecutorEnv::builder()
@@ -47,11 +47,26 @@ fn run_prove_and_verify(depth: usize) {
         prove_duration.as_nanos(),
         verify_duration.as_nanos()
     );
+
+    receipt
 }
 
 fn main() {
-    for depth in 0..=1024 {
-        run_prove_and_verify(depth);
+    let mut receipts = vec![];
+    let max_depth = 1024;
+    println!("depth,generation_time(ns),verify_time(ns)");
+    for depth in 0..=max_depth {
+        receipts.push(run_prove_and_verify(depth));
+    }
+
+    for _ in 0..100 {
+        println!("depth,verify_time(ns)");
+        for depth in 0..=max_depth {
+            let verify_start_timer = Instant::now();
+            receipts[depth].verify(VARIABLE_DEPTH_GUEST_ID).unwrap();
+            let verify_duration = verify_start_timer.elapsed();
+            println!("{},{}", depth, verify_duration.as_nanos());
+        }
     }
 }
 
